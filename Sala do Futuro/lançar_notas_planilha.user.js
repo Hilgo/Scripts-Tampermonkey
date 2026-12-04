@@ -1,14 +1,14 @@
 // ==UserScript==
 // @name         Sala do Futuro - Lançamento automático de avaliação na sala do futuro por tabela
 // @namespace    http://tampermonkey.net/
-// @version      1.3
+// @version      1.4
 // @description  Automação de lançamento de notas de estudantes por planilha. Cole a lista de alunos com as respectivas notas para que o script atualize a tabela das notas da sala do futuro automaticamente. VERIFIQUE OS VALORES
 // @author       Lucas Palma Stabile - github.com/Hilgo
 // @icon         https://saladofuturoprofessor.educacao.sp.gov.br/favicon.ico
 // @require      https://gist.github.com/raw/2625891/waitForKeyElements.js
 // @match        https://saladofuturoprofessor.educacao.sp.gov.br/diario-classe__avalicao___lancamentoDetalhes
-// @updateURL   https://github.com/Hilgo/Scripts-Tampermonkey/raw/refs/heads/main/Sala%20do%20Futuro/lan%C3%A7ar_notas_planilha.user.js
-// @downloadURL https://github.com/Hilgo/Scripts-Tampermonkey/raw/refs/heads/main/Sala%20do%20Futuro/lan%C3%A7ar_notas_planilha.user.js
+// @updateURL    https://github.com/Hilgo/Scripts-Tampermonkey/raw/refs/heads/main/Sala%20do%20Futuro/lan%C3%A7ar_notas_planilha.user.js
+// @downloadURL  https://github.com/Hilgo/Scripts-Tampermonkey/raw/refs/heads/main/Sala%20do%20Futuro/lan%C3%A7ar_notas_planilha.user.js
 // @grant        GM_addStyle
 // @run-at       document-end
 // ==/UserScript==
@@ -37,46 +37,22 @@ function compararIgnorandoAcentos(a, b) {
 } 
 
 /**
- * Encontra célula por valor do nome do estudante e retorna o input da nota do respectivo estudante.
+ * Encontra o card pelo nome do estudante e retorna o input da nota.
  * @param {string} searchText - Nome do estudante.
  * @returns {HTMLElement | null} Input da nota do estudante ou Null caso não encontre.
  */
 
 function encontrarInputNotaEstudante(searchText) {
-    // 1. Get the table element by its ID
-    const table = document.getElementById("tableDiarioClasse");
-    if (!table) {
-        console.error("Table with ID tableDiarioClasse not found.");
-        alert("Erro no script, tabela não encontrada, avise o criador do script!")
-        return null; // Retorna null se a tabela não for encontrada
-    }
+    const cards = document.querySelectorAll(".card_aluno_avaliacao");
 
-    // 2. Get all rows in the table (table.rows é uma coleção ao vivo de <tr> elementos)
-    const rows = table.rows;
-
-    // 3. Iterar através de cada linha
-    for (let i = 0; i < rows.length; i++) {
-        const cells = rows[i].cells; // Obter células para a linha atual
-
-        // 4. Iterar através de cada célula na linha atual
-        for (let j = 0; j < cells.length; j++) {
-            const cell = cells[j];
-            // Obter o conteúdo de texto da célula (usar .textContent é melhor)
-            const cellText = cell.textContent || cell.innerText;
-
-            // 5. Comparar o texto da célula com o texto de pesquisa, ignorando acentos e case
-            if (compararIgnorandoAcentos(cellText.trim(),searchText)) {
-                // *** AJUSTE FEITO AQUI ***
-                // Em vez de retornar a célula, encontramos o input dentro da linha (parentNode)
-                const targetInput = cell.parentNode.querySelector("[name='n.NotaAtribuida']");
-                // Retornamos o input encontrado ou null se o input não existir nessa linha
-                return targetInput;
-            }
+    for (const card of cards) {
+        const nome = card.querySelector(".nome_aluno");
+        if (nome && compararIgnorandoAcentos(nome.textContent.trim(), searchText.trim())) {
+            return card.querySelector("[name='n.NotaAtribuida']");
         }
     }
 
-    // 6. Se o loop terminar sem encontrar uma correspondência
-    return null; // Retorna null se nem a célula nem o input forem encontrados
+    return null;
 }
 
 /**
@@ -112,6 +88,8 @@ function AplicarNotas(){
 
 async function lancarNotasComDelay(linhas) {
     console.log("Iniciando o lançamento automatizado com pausas...");
+    let notasAplicadas = 0;
+    const alunosNaoEncontrados = [];
 
     for (const linha of linhas) {
         const celulaNome = linha.cells[0];
@@ -129,6 +107,8 @@ async function lancarNotasComDelay(linhas) {
 
                     // Preenche o campo
                     preencherCampoComEventos(inputNota, valorNota);
+                    linha.style.backgroundColor = '#d4edda';
+                    notasAplicadas++;
                     console.log(`Nota inserida para ${nomeEstudante}. Aguardando 2,5 segundos...`);
 
                     // O script pausa por 2500 milissegundos antes de ir para o próximo aluno
@@ -136,12 +116,18 @@ async function lancarNotasComDelay(linhas) {
 
                 } else {
                     console.warn(`Input de nota NÃO encontrado para ${nomeEstudante}`);
+                    alunosNaoEncontrados.push(nomeEstudante);
                 }
             }
         }
     }
 
     console.log("Processo de lançamento finalizado!");
+    const resumo = `Lançamento concluído.\nNotas aplicadas: ${notasAplicadas}.` +
+        (alunosNaoEncontrados.length
+            ? `\nAlunos não encontrados: ${alunosNaoEncontrados.length}\n${alunosNaoEncontrados.join('\n')}`
+            : '\nTodos os alunos foram encontrados.');
+    alert(resumo);
 }
 
 // função para incluir delay a uma outra função
@@ -149,7 +135,8 @@ const aguardar = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 
 // Função auxiliar fora do loop para simular a digitação humana completa
 function preencherCampoComEventos(inputElement, valor) {
-    inputElement.focus();
+    inputElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    inputElement.focus({ preventScroll: true });
     inputElement.value = valor;
 
     // Dispara a sequência de eventos para o site reconhecer a alteração
@@ -199,7 +186,7 @@ function createAndAppendModal() {
 
     //Criar área para colar e montar a planilha
     const tableContainer = document.createElement('div');
-    tableContainer.id = tableContainer;
+    tableContainer.id = 'tableContainer';
     //Criar área para receber cópia da planilha
     const myPasteTarget = document.createElement('div');
 
@@ -324,31 +311,50 @@ window.onclick = function(event) {
     }
 }
 
+document.addEventListener('keydown', function(event) {
+    if (event.key === 'Escape') {
+        const modal = document.getElementById('myModal');
+        if (modal && modal.classList.contains('meu-modal-show')) {
+            closeModal();
+        }
+        return;
+    }
+
+    if (event.altKey && event.key.toLowerCase() === 'n') {
+        const botao = document.querySelector('#botaoLancarNotasPlanilha button');
+        if (botao) {
+            event.preventDefault();
+            botao.click();
+        }
+    }
+});
+
 function inicializar(){
 
     const botao = document.createElement("button");
     botao.className = "btn btn-secondary";
-    botao.title = "Lance notas automaticamente por uma planilha";
-    botao.style = "padding: 5px; margin-bottom: 5px; width:50%;";
+    botao.title = "Lance notas automaticamente por uma planilha (atalho: Alt + N)";
+    botao.style = "padding: 5px; white-space: nowrap;";
     botao.onclick = () => {
         openModal();
     };
     botao.textContent = "Lançar notas por planilha";
-    waitForKeyElements(".dt-layout-cell.dt-end", function(){
-        createAndAppendModal();
+    waitForKeyElements("input[title='Buscar']", function(){
+        if (!document.getElementById('myModal')) {
+            createAndAppendModal();
+        }
 
-        const divPesquisa = document.querySelector(".dt-layout-cell.dt-end");
-        if(divPesquisa != null){
-            divPesquisa.prepend(botao);
-        }
-    });
-    waitForKeyElements("[name='tableDiarioClasse_length']", function(){
-        //Setar quantidade alunos padrão pra 100
-        const selectAlunos = document.querySelector("[name='tableDiarioClasse_length']");
-        if(selectAlunos != null){
-            selectAlunos.value=100;
-            selectAlunos.dispatchEvent(new Event('change'));
-        }
+        if (document.getElementById('botaoLancarNotasPlanilha')) return;
+
+        // O campo de busca fica dentro do div com margem; o botão entra ao lado dele.
+        const busca = document.querySelector("input[title='Buscar']");
+        if (!busca || !busca.parentElement) return;
+        const containerBusca = busca.parentElement;
+        const containerBotao = document.createElement('div');
+        containerBotao.id = 'botaoLancarNotasPlanilha';
+        containerBotao.style.cssText = 'margin-left: 10px; display: flex; align-items: baseline;';
+        containerBotao.appendChild(botao);
+        containerBusca.after(containerBotao);
     });
 }
 
@@ -431,6 +437,6 @@ function inicializar(){
 }
     `);
 
-    waitForKeyElements("#tableDiarioClasse", inicializar);
+    waitForKeyElements(".card_aluno_avaliacao", inicializar);
 
 })();
