@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sala do Futuro - Melhorias tela de lançamento de Fechamento 
 // @namespace    http://tampermonkey.net/
-// @version      1.2
+// @version      1.3
 // @description  Melhorias tela de lançamento de fechamento - Arredondar notas automaticamente e melhoria exibição disciplina
 // @author       Lucas Palma Stabile - github.com/Hilgo
 // @icon         https://saladofuturoprofessor.educacao.sp.gov.br/favicon.ico
@@ -53,24 +53,31 @@ function executarAjustes() {
             }
         }
     });
-    var opcoesHeader = document.querySelector(".position-sticky");
+    const opcoesHeader = document.querySelector(".position-sticky");
 
     if (!document.querySelector("#btn-arrendondar")) {
         const botaoArredondar = document.createElement("button");
         botaoArredondar.className = "btn btn-primary";
         botaoArredondar.id = "btn-arrendondar";
-        botaoArredondar.title = "Ao clicar, os valores das notas dos alunos serão arrendondados (acima de 0,5 a nota é arrendondada para cima)";
+        botaoArredondar.title = "Arredonda as notas para evitar valores com casas decimais. Atalho: Alt + A.";
         botaoArredondar.textContent = "Arredondar Notas";
-        botaoArredondar.style = "padding: 5px; width: 50%;";
-        botaoArredondar.style.width = '20%';
-        botaoArredondar.style.position = 'fixed';
-        botaoArredondar.style.bottom = '20px';
-        botaoArredondar.style.left = '25%';
-        botaoArredondar.style.zIndex = '1000'; 
+        botaoArredondar.style.cssText = "padding: 5px; width: 100%; position: sticky; top: 60px; z-index: 10;";
         botaoArredondar.onclick = () => {
             arrendondarNotas()
         };
-        opcoesHeader.appendChild(botaoArredondar);
+
+        if (opcoesHeader) {
+            const colunaInformacoes = opcoesHeader.closest('.conteudo-page-interna-info');
+            if (colunaInformacoes) {
+                // Faz a coluna esquerda esticar até o fim da linha de alunos.
+                // Assim, o sticky do botão fica limitado pelo conteúdo, antes do footer.
+                colunaInformacoes.style.height = 'auto';
+                colunaInformacoes.style.alignSelf = 'stretch';
+            }
+
+            // O botão fica depois dos campos, como irmão do painel sticky curto.
+            opcoesHeader.after(botaoArredondar);
+        }
     }
 
 }
@@ -130,5 +137,16 @@ function arrendondarNotas() {
 
 (function () {
     'use strict';
+
+    document.addEventListener('keydown', function(event) {
+        if (event.altKey && event.key.toLowerCase() === 'a') {
+            const botao = document.getElementById('btn-arrendondar');
+            if (botao) {
+                event.preventDefault();
+                botao.click();
+            }
+        }
+    });
+
     waitForKeyElements("#btnSalvar", executarAjustes);
 })();
