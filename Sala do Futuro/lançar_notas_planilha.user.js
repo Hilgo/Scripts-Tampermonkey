@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sala do Futuro - Lançamento automático de avaliação na sala do futuro por tabela
 // @namespace    http://tampermonkey.net/
-// @version      1.5
+// @version      1.6
 // @description  Automação de lançamento de notas de estudantes por planilha. Cole a lista de alunos com as respectivas notas para que o script atualize a tabela das notas da sala do futuro automaticamente. VERIFIQUE OS VALORES
 // @author       Lucas Palma Stabile - github.com/Hilgo
 // @icon         https://saladofuturoprofessor.educacao.sp.gov.br/favicon.ico
@@ -59,8 +59,8 @@ function encontrarInputNotaEstudante(searchText) {
  * Percorre todas as linhas da tabela 'tabelaNotas', extrai o nome do estudante
  * da primeira coluna e chama a função encontrarInputNotaEstudante para cada nome.
  */
-function AplicarNotas(){
-  // 1. Obter a tabela pelo ID (usando o ID fornecido na função original)
+function AplicarNotas() {
+    // 1. Obter a tabela pelo ID (usando o ID fornecido na função original)
     const table = document.getElementById("tabelaNotas");
     if (!table) {
         console.error("Tabela 'tabelaNotas' não encontrada.");
@@ -287,7 +287,7 @@ function createAndAppendModal() {
     document.body.appendChild(modal);
 
 }
-    // Função para abrir o modal (adiciona a classe show-modal)
+// Função para abrir o modal (adiciona a classe show-modal)
 function openModal() {
     const modal = document.getElementById('myModal');
     if (modal) {
@@ -304,14 +304,14 @@ function closeModal() {
 }
 
 // Fecha o modal se o usuário clicar fora do conteúdo
-window.onclick = function(event) {
+window.onclick = function (event) {
     const modal = document.getElementById('myModal');
     if (event.target === modal) {
         closeModal();
     }
 }
 
-document.addEventListener('keydown', function(event) {
+document.addEventListener('keydown', function (event) {
     if (event.key === 'Escape') {
         const modal = document.getElementById('myModal');
         if (modal && modal.classList.contains('meu-modal-show')) {
@@ -329,7 +329,7 @@ document.addEventListener('keydown', function(event) {
     }
 });
 
-function inicializar(){
+function inicializar() {
     const botao = document.createElement("button");
     botao.className = "btn btn-secondary";
     botao.title = "Lance notas automaticamente por uma planilha (atalho: Alt + N)";
@@ -338,7 +338,7 @@ function inicializar(){
         openModal();
     };
     botao.textContent = "Lançar notas por planilha";
-    waitForKeyElements("input[title='Buscar']", function(){
+    waitForKeyElements("input[title='Buscar']", function () {
         if (!location.pathname.endsWith("diario-classe__avalicao___lancamentoDetalhes")) {
             console.log("NÃO É PÁGINA LANÇAMENTO DETALHES");
             return; //Criar botão apenas no lançamento e não na consulta
@@ -358,13 +358,36 @@ function inicializar(){
         containerBotao.style.cssText = 'margin-left: 10px; display: flex; align-items: baseline;';
         containerBotao.appendChild(botao);
         containerBusca.after(containerBotao);
+
+        //incluir atalho para salvar notas 
+        const btnSalvar = [...document.querySelectorAll("button")]
+            .find(btn =>
+                btn.textContent.trim().includes("Salvar Notas")
+            );
+
+        if (btnSalvar) {
+
+            btnSalvar.title = "Salvar Notas (Alt + S)";
+
+            document.addEventListener("keydown", e => {
+
+                if (e.altKey && e.key.toLowerCase() === "s") {
+                    e.preventDefault();                    
+                    btnSalvar.scrollIntoView({
+                        behavior: "smooth",
+                        block: "center"
+                    });
+                    btnSalvar.click();
+                }
+            });
+        }
     });
 }
 
-(function() {
+(function () {
     'use strict';
 
-        GM_addStyle(`
+    GM_addStyle(`
         .meu-modal {
     display: none;
     position: fixed;
