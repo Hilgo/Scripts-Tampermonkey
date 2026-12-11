@@ -1,12 +1,12 @@
 // ==UserScript==
 // @name         Sala do Futuro - Melhorias tela de lançamento de Fechamento 
 // @namespace    http://tampermonkey.net/
-// @version      1.3
+// @version      1.4
 // @description  Melhorias tela de lançamento de fechamento - Arredondar notas automaticamente e melhoria exibição disciplina
 // @author       Lucas Palma Stabile - github.com/Hilgo
 // @icon         https://saladofuturoprofessor.educacao.sp.gov.br/favicon.ico
 // @require      https://gist.github.com/raw/2625891/waitForKeyElements.js
-// @match        https://saladofuturoprofessor.educacao.sp.gov.br/diario-classe__fechamento___lancamentoDetalhes
+// @match        https://saladofuturoprofessor.educacao.sp.gov.br/*
 // @updateURL   https://github.com/Hilgo/Scripts-Tampermonkey/raw/refs/heads/main/Sala%20do%20Futuro/melhorias_fechamento.user.js
 // @downloadURL https://github.com/Hilgo/Scripts-Tampermonkey/raw/refs/heads/main/Sala%20do%20Futuro/melhorias_fechamento.user.js
 // @grant        GM_addStyle

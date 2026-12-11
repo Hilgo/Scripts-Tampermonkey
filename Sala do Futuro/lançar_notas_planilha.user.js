@@ -1,12 +1,12 @@
 // ==UserScript==
 // @name         Sala do Futuro - Lançamento automático de avaliação na sala do futuro por tabela
 // @namespace    http://tampermonkey.net/
-// @version      1.4
+// @version      1.5
 // @description  Automação de lançamento de notas de estudantes por planilha. Cole a lista de alunos com as respectivas notas para que o script atualize a tabela das notas da sala do futuro automaticamente. VERIFIQUE OS VALORES
 // @author       Lucas Palma Stabile - github.com/Hilgo
 // @icon         https://saladofuturoprofessor.educacao.sp.gov.br/favicon.ico
 // @require      https://gist.github.com/raw/2625891/waitForKeyElements.js
-// @match        https://saladofuturoprofessor.educacao.sp.gov.br/diario-classe__avalicao___lancamentoDetalhes
+// @match        https://saladofuturoprofessor.educacao.sp.gov.br/*
 // @updateURL    https://github.com/Hilgo/Scripts-Tampermonkey/raw/refs/heads/main/Sala%20do%20Futuro/lan%C3%A7ar_notas_planilha.user.js
 // @downloadURL  https://github.com/Hilgo/Scripts-Tampermonkey/raw/refs/heads/main/Sala%20do%20Futuro/lan%C3%A7ar_notas_planilha.user.js
 // @grant        GM_addStyle
@@ -28,13 +28,13 @@ function removerAcentos(str) {
 
 /**
  * Compara duas strings ignorando acentos e case
- * @param {string} a 
- * @param {string} b 
+ * @param {string} a
+ * @param {string} b
  * @returns {boolean} true se forem iguais ignorando acentos
  */
 function compararIgnorandoAcentos(a, b) {
     return removerAcentos(a) === removerAcentos(b);
-} 
+}
 
 /**
  * Encontra o card pelo nome do estudante e retorna o input da nota.
@@ -330,7 +330,6 @@ document.addEventListener('keydown', function(event) {
 });
 
 function inicializar(){
-
     const botao = document.createElement("button");
     botao.className = "btn btn-secondary";
     botao.title = "Lance notas automaticamente por uma planilha (atalho: Alt + N)";
@@ -340,6 +339,10 @@ function inicializar(){
     };
     botao.textContent = "Lançar notas por planilha";
     waitForKeyElements("input[title='Buscar']", function(){
+        if (!location.pathname.endsWith("diario-classe__avalicao___lancamentoDetalhes")) {
+            console.log("NÃO É PÁGINA LANÇAMENTO DETALHES");
+            return; //Criar botão apenas no lançamento e não na consulta
+        }
         if (!document.getElementById('myModal')) {
             createAndAppendModal();
         }
